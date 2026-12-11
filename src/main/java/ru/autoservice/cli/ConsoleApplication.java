@@ -1,12 +1,14 @@
 package ru.autoservice.cli;
 
 import java.io.PrintStream;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
 
-public class ConsoleApplication {
+public final class ConsoleApplication {
     private final Scanner input;
     private final PrintStream output;
     private final Map<String, Command> commands = new LinkedHashMap<>();
@@ -15,12 +17,16 @@ public class ConsoleApplication {
     public ConsoleApplication(Scanner input, PrintStream output) {
         this.input = input;
         this.output = output;
-        register("help", "Список команд", this::help);
-        register("exit", "Выход", () -> running = false);
+        register(new Command("help", "Список команд", this::help));
+        register(new Command("exit", "Выход", () -> running = false));
     }
 
-    public void register(String name, String description, Runnable action) {
-        commands.put(name, new Command(name, description, action));
+    public void register(Command command) {
+        commands.put(command.name(), command);
+    }
+
+    public void registerAll(List<Command> entries) {
+        entries.forEach(this::register);
     }
 
     private void help() {
@@ -60,6 +66,22 @@ public class ConsoleApplication {
             throw new IllegalStateException("Ввод завершён");
         }
         return input.nextLine().trim();
+    }
+
+    public long readId(String prompt) {
+        return Long.parseLong(read(prompt));
+    }
+
+    public BigDecimal readMoney(String prompt) {
+        return new BigDecimal(read(prompt).replace(',', '.'));
+    }
+
+    public void printList(List<?> values) {
+        if (values.isEmpty()) {
+            print("Нет записей");
+        } else {
+            values.forEach(this::print);
+        }
     }
 
     public void print(Object value) {
