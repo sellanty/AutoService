@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Properties;
 
 public final class Database {
     private static final String SCHEMA = "/db/schema.sql";
@@ -23,9 +24,18 @@ public final class Database {
         if (password == null) {
             throw new IllegalStateException("Укажите DB_PASSWORD в настройках запуска");
         }
+        Properties defaults = new Properties();
+        try (var input = Database.class.getResourceAsStream("/db/defaults.properties")) {
+            if (input == null) {
+                throw new IllegalStateException("Не найден файл настроек базы данных");
+            }
+            defaults.load(input);
+        } catch (IOException e) {
+            throw new IllegalStateException("Не удалось прочитать настройки базы данных", e);
+        }
         return new Database(
-                System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:5432/autoservice"),
-                System.getenv().getOrDefault("DB_USER", "postgres"), password);
+                System.getenv().getOrDefault("DB_URL", defaults.getProperty("db.default.url")),
+                System.getenv().getOrDefault("DB_USER", defaults.getProperty("db.default.user")), password);
     }
 
     public Connection open() throws SQLException {

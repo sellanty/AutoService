@@ -21,7 +21,7 @@ public class VehicleService {
         this.customers = customers;
     }
 
-    public Vehicle add(long customerId, String brand, String model, int year, String plate) {
+    public synchronized Vehicle add(long customerId, String brand, String model, int year, String plate) {
         customers.get(customerId);
         brand = Validation.required(brand, "Марка");
         model = Validation.required(model, "Модель");
@@ -36,14 +36,14 @@ public class VehicleService {
     }
 
     public Vehicle get(long id) {
-        return vehicles.findById(id).orElseThrow(() -> new IllegalArgumentException("Автомобиль не найден"));
+        return vehicles.findById(id).orElseThrow(() -> new NotFoundException("Автомобиль не найден"));
     }
 
     public List<Vehicle> list() {
         return vehicles.findAll();
     }
 
-    public void delete(long id) {
+    public synchronized void delete(long id) {
         get(id);
         if (repairs.findAll().stream().anyMatch(order -> order.vehicleId() == id)) {
             throw new IllegalStateException("У автомобиля есть история ремонта");

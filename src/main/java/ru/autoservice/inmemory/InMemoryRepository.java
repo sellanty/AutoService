@@ -18,28 +18,28 @@ public class InMemoryRepository<T> implements Repository<T> {
     }
 
     @Override
-    public T save(T entity) {
+    public synchronized T save(T entity) {
         storage.put(idGetter.applyAsLong(entity), entity);
         return entity;
     }
 
     @Override
-    public Optional<T> findById(long id) {
+    public synchronized Optional<T> findById(long id) {
         return Optional.ofNullable(storage.get(id));
     }
 
     @Override
-    public List<T> findAll() {
+    public synchronized List<T> findAll() {
         return List.copyOf(storage.values());
     }
 
     @Override
-    public void deleteById(long id) {
+    public synchronized void deleteById(long id) {
         storage.remove(id);
     }
 
     @Override
-    public long nextId() {
+    public synchronized long nextId() {
         return nextId++;
     }
 }

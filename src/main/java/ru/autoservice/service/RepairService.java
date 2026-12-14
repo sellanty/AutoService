@@ -19,24 +19,26 @@ public class RepairService {
         this.vehicles = vehicles;
     }
 
-    public RepairOrder create(long vehicleId, String description, BigDecimal cost) {
-        vehicles.get(vehicleId);
-        description = Validation.required(description, "Описание работ");
-        if (cost == null || cost.signum() < 0 || cost.stripTrailingZeros().scale() > MONEY_SCALE) {
-            throw new IllegalArgumentException("Некорректная стоимость (до двух знаков после запятой)");
+    public synchronized RepairOrder create(long vehicleId, String description, BigDecimal cost) {
+        synchronized (vehicles) {
+            vehicles.get(vehicleId);
+            description = Validation.required(description, "Описание работ");
+            if (cost == null || cost.signum() < 0 || cost.stripTrailingZeros().scale() > MONEY_SCALE) {
+                throw new IllegalArgumentException("Некорректная стоимость (до двух знаков после запятой)");
+            }
+            if (repairs.findAll().stream().anyMatch(order -> order.vehicleId() == vehicleId && order.isActive())) {
+                throw new IllegalStateException("У автомобиля уже есть активный заказ");
+            }
+            return repairs.save(new RepairOrder(repairs.nextId(), vehicleId, description, cost.setScale(MONEY_SCALE),
+                    LocalDate.now(), RepairStatus.CREATED));
         }
-        if (repairs.findAll().stream().anyMatch(order -> order.vehicleId() == vehicleId && order.isActive())) {
-            throw new IllegalStateException("У автомобиля уже есть активный заказ");
-        }
-        return repairs.save(new RepairOrder(repairs.nextId(), vehicleId, description, cost.setScale(MONEY_SCALE),
-                LocalDate.now(), RepairStatus.CREATED));
     }
 
     public RepairOrder get(long id) {
-        return repairs.findById(id).orElseThrow(() -> new IllegalArgumentException("Заказ не найден"));
+        return repairs.findById(id).orElseThrow(() -> new NotFoundException("Заказ не найден"));
     }
 
-    public RepairOrder changeStatus(long id, RepairStatus status) {
+    public synchronized RepairOrder changeStatus(long id, RepairStatus status) {
         return repairs.save(get(id).changeStatus(status));
     }
 

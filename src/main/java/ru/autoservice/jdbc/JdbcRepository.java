@@ -83,7 +83,7 @@ public abstract class JdbcRepository<T> implements Repository<T> {
         }
     }
 
-    private IllegalStateException failure(SQLException e) {
-        return new IllegalStateException("Ошибка работы с PostgreSQL: " + e.getMessage(), e);
+    private StorageException failure(SQLException e) {
+        return new StorageException(e);
     }
 }

@@ -13,7 +13,7 @@ public class CustomerService {
         this.customers = customers;
     }
 
-    public Customer add(String name, String phone) {
+    public synchronized Customer add(String name, String phone) {
         name = Validation.required(name, "ФИО");
         phone = Validation.required(phone, "Телефон");
         if (!phone.matches("\\+?[0-9]{7,15}")) {
@@ -23,7 +23,7 @@ public class CustomerService {
     }
 
     public Customer get(long id) {
-        return customers.findById(id).orElseThrow(() -> new IllegalArgumentException("Клиент не найден"));
+        return customers.findById(id).orElseThrow(() -> new NotFoundException("Клиент не найден"));
     }
 
     public List<Customer> list() {
